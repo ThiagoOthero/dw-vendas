@@ -12,14 +12,14 @@ Os dados são fictícios e gerados pelo próprio projeto.
 
 ```mermaid
 flowchart LR
-    ERP[ERP<br>pedidos, itens, produtos] --> STG[(stg)]
-    CRM[CRM<br>clientes] --> STG
-    STG --> DIM[(dimensões)]
-    STG --> FATO[(FatoVenda)]
+    ERP["ERP: pedidos, itens, produtos"] --> STG[("staging")]
+    CRM["CRM: clientes"] --> STG
+    STG --> DIM[("dimensões")]
+    STG --> FATO[("FatoVenda")]
     DIM --> FATO
-    FATO --> CONF{confere com<br>a origem?}
-    CONF -- sim --> VW[views para dashboard]
-    CONF -- não --> RB[desfaz a carga]
+    FATO --> CONF{"confere com a origem?"}
+    CONF -->|sim| VW["views para dashboard"]
+    CONF -->|não| RB["desfaz a carga"]
 ```
 
 - **Incremental:** guarda a última alteração lida de cada fonte e só busca o que mudou depois dela.
