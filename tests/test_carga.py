@@ -10,8 +10,9 @@ PEDIDOS = ["1;C1;10/01/2025;Faturado;11/01/2025 09:00:00", "2;C2;12/01/2025;Aber
 ITENS = ["1;1;P1;2;100,00;20,00", "1;2;P2;1;50,00;0,00", "2;1;P2;3;50,00;0,00"]
 
 
-@pytest.fixture
-def banco():
+@pytest.fixture(scope="session")
+def servidor():
+    """Recria o banco de teste uma vez por rodada."""
     assert nome_banco() == "dw_vendas_teste"
     con = conectar("master", autocommit=True)
     con.execute("""IF DB_ID('dw_vendas_teste') IS NOT NULL
@@ -21,7 +22,15 @@ def banco():
                    END""")
     con.close()
     criar_banco()
+
+
+@pytest.fixture
+def banco(servidor):
     con = conectar(autocommit=True)
+    for tabela in ("dw.FatoVenda", "etl.MarcaDagua", "etl.ItemRejeitado", "etl.Carga"):
+        con.execute(f"DELETE {tabela}")
+    con.execute("DELETE dw.DimCliente WHERE SkCliente > 0")
+    con.execute("DELETE dw.DimProduto WHERE SkProduto > 0")
     yield con
     con.close()
 

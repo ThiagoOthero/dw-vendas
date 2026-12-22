@@ -51,7 +51,7 @@ carga ok: 220 clientes, 57 produtos, 4253 pedidos, 9224 itens
 carga ok: 8 clientes, 57 produtos, 1859 pedidos, 3989 itens
 ```
 
-Os testes usam um banco separado (`dw_vendas_teste`), criado do zero a cada teste:
+Os testes usam um banco separado (`dw_vendas_teste`), criado do zero a cada rodada:
 
 ```bash
 python -m pytest

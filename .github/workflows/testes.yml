@@ -11,6 +11,7 @@ permissions:
 jobs:
   testes:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     env:
       DW_SERVIDOR: localhost,1433
       DW_SENHA: Teste@Pipeline2025  # banco descartável, só existe durante o teste
