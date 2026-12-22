@@ -5,6 +5,10 @@ from pathlib import Path
 
 import pyodbc
 
+# No Linux o pool reaproveita a conexão com o modo de transação antigo: uma conexão
+# autocommit podia voltar com transação aberta e travar a carga seguinte.
+pyodbc.pooling = False
+
 PASTA_SQL = Path(__file__).parent.parent / "sql"
 
 

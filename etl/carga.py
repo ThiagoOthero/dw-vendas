@@ -28,9 +28,12 @@ def _gravar_marca(cur, origem, linhas):
     datas = [l[-1] for l in linhas if l[-1]]
     if datas:
         cur.execute(
-            """UPDATE etl.MarcaDagua SET AtualizadoEm = ? WHERE Origem = ?;
-               IF @@ROWCOUNT = 0 INSERT etl.MarcaDagua (AtualizadoEm, Origem) VALUES (?, ?);""",
-            max(datas), origem, max(datas), origem)
+            """MERGE etl.MarcaDagua AS destino
+               USING (SELECT ? AS Origem, CONVERT(DATETIME2(0), ?) AS AtualizadoEm) AS origem
+                  ON destino.Origem = origem.Origem
+               WHEN MATCHED THEN UPDATE SET AtualizadoEm = origem.AtualizadoEm
+               WHEN NOT MATCHED THEN INSERT (Origem, AtualizadoEm) VALUES (origem.Origem, origem.AtualizadoEm);""",
+            origem, max(datas))
 
 
 def _staging(cur, tabela, linhas):
