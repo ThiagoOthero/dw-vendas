@@ -3,6 +3,7 @@ import pytest
 
 from etl import carga, gerar_dados
 from etl.banco import conectar, criar_banco, nome_banco
+from etl.exportar import exportar as exportar_painel
 
 CLIENTES = ["C1,Loja Um,Varejo,Santos,SP,2024-01-01T08:00:00", "C2,Loja Dois,Atacado,Recife,PE,2024-01-01T08:00:00"]
 PRODUTOS = ["P1;Mesa;Escritório;01/01/2024 08:00:00", "P2;Mouse;Informática;01/01/2024 08:00:00"]
@@ -140,3 +141,11 @@ def test_duas_cargas_chegam_no_mesmo_lugar_que_uma(banco, tmp_path):
     completa = carga.carregar(tmp_path / "2")
     assert tuple(banco.execute(resumo).fetchone()) == incremental
     assert parcial["pedidos"] < completa["pedidos"] / 2
+
+
+def test_exportacao_do_dashboard(banco, exportar, tmp_path):
+    carga.carregar(exportar())
+    dados = exportar_painel(tmp_path / "dados.json")
+    # só o pedido 1 está faturado: 2 x 100 - 20 + 50
+    assert sum(l[4] - l[5] for l in dados["produtos"]) == 230
+    assert dados["estados"] == [["2025-01", "Varejo", "SP", 230.0, 1]]
