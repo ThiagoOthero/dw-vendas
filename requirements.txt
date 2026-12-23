@@ -1,3 +1,2 @@
 pyodbc>=5.2
-matplotlib>=3.9
 pytest>=8.0

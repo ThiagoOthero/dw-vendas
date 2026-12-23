@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard de vendas | dw-vendas</title>
+<meta name="description" content="Dashboard de vendas com dados fictícios, alimentado pelo data warehouse do projeto dw-vendas.">
+<meta property="og:title" content="Dashboard de vendas">
+<meta property="og:description" content="Faturamento, segmentos, estados e curva ABC a partir de um data warehouse em SQL Server.">
+<meta property="og:image" content="https://thiagoothero.github.io/dw-vendas/dashboard.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1' y='8' width='4' height='7' rx='1' fill='%234C8DF0'/><rect x='6' y='4' width='4' height='11' rx='1' fill='%239A86F5'/><rect x='11' y='1' width='4' height='14' rx='1' fill='%23E8559C'/></svg>">
+<style>
+:root { color-scheme: dark; --fundo: #0b0d13; --painel: #12141c; --linha: #262a38; --texto: #eef0f6; --suave: #a3a9ba;
+        --ano-2024: #4c8df0; --ano-2025: #e8559c; --barra: #8f7cf0; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 40px; }
+a { color: var(--texto); }
+header { display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: space-between; align-items: baseline; }
+h1 { font-size: 28px; font-weight: 650; letter-spacing: -.02em; margin: 0; }
+h2 { font-size: 15px; font-weight: 600; margin: 0; }
+header p, .nota { color: var(--suave); margin: 0; }
+.nota { font-size: 13px; }
+.filtros { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 22px 0 16px; }
+fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+legend { float: left; color: var(--suave); padding: 0 6px 0 0; }
+button { font: inherit; color: var(--suave); background: none; border: 1px solid var(--linha); border-radius: 7px; padding: 5px 13px; cursor: pointer; }
+button:hover { color: var(--texto); border-color: #4a5066; }
+button[aria-pressed=true] { color: #0b0d13; background: var(--texto); border-color: var(--texto); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--barra); outline-offset: 2px; }
+.numeros { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; background: var(--painel); border-radius: 12px; margin-bottom: 14px; }
+.numeros > div { padding: 18px 22px; }
+.numeros > div + div { border-left: 1px solid var(--linha); }
+.numeros dt { color: var(--suave); }
+.numeros dd { margin: 0; }
+.valor { font-size: 27px; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; }
+.numeros > div:first-child .valor { font-size: 36px; line-height: 1.15; }
+.grade { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+section { background: var(--painel); border-radius: 12px; padding: 18px 20px; min-width: 0; }
+.c8 { grid-column: span 8; } .c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c7 { grid-column: span 7; }
+.titulo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin-bottom: 12px; }
+.chave { display: inline-flex; align-items: center; gap: 6px; margin-left: 14px; color: var(--suave); font-size: 13px; }
+.chave::before { content: ""; width: 16px; height: 2px; background: var(--cor); }
+svg { display: block; width: 100%; overflow: visible; }
+svg text { fill: var(--suave); font-size: 12px; font-family: inherit; }
+svg .forte { fill: var(--texto); font-weight: 600; }
+.barras { list-style: none; margin: 0; padding: 0; }
+.barras li { display: grid; grid-template-columns: var(--rotulo, 104px) 1fr 74px; align-items: center; gap: 10px; min-height: 27px; border-radius: 5px; }
+.barras li:hover { background: #1b1e2a; }
+.barras i { display: block; height: 12px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--barra); transition: width .35s ease; }
+.barras b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.barras span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+section h2.meio { margin: 18px 0 10px; }
+#dica { position: fixed; z-index: 5; pointer-events: none; background: #232736; border: 1px solid #3a4056; border-radius: 8px; padding: 8px 12px; font-size: 13px; box-shadow: 0 8px 24px #0008; }
+#dica div { color: var(--suave); } #dica b { color: var(--texto); font-size: 14px; }
+details { margin-top: 14px; background: var(--painel); border-radius: 12px; padding: 14px 20px; }
+summary { cursor: pointer; }
+.rolar { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin-top: 12px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 6px 10px; border-top: 1px solid var(--linha); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--suave); font-weight: 500; }
+footer { margin-top: 20px; color: var(--suave); font-size: 13px; }
+@media (max-width: 900px) {
+  .c8, .c4, .c5, .c7 { grid-column: 1 / -1; }
+  .numeros { grid-template-columns: 1fr 1fr; }
+  .numeros > div:first-child { grid-column: 1 / -1; }
+  .numeros > div + div { border-left: 0; border-top: 1px solid var(--linha); }
+}
+@media (max-width: 560px) { main { padding: 20px 14px 32px; } .numeros > div { padding: 14px 16px; } .valor { font-size: 22px; } section { padding: 16px 14px; } }
+@media (prefers-reduced-motion: reduce) { .barras i { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Dashboard de vendas</h1>
+    <p>Dados fictícios. <a href="https://github.com/ThiagoOthero/dw-vendas">Ver o projeto no GitHub</a></p>
+  </header>
+  <div class="filtros">
+    <fieldset id="anos"><legend>Ano</legend></fieldset>
+    <fieldset id="segmentos"><legend>Segmento</legend></fieldset>
+  </div>
+  <dl class="numeros" id="numeros" aria-live="polite"></dl>
+  <div class="grade">
+    <section class="c8"><div class="titulo"><h2>Faturamento por mês</h2><div id="legenda"></div></div><div id="mensal"></div></section>
+    <section class="c4"><h2 style="margin-bottom:10px">Segmentos</h2><ul class="barras" id="porSegmento"></ul>
+      <h2 class="meio">Categorias</h2><ul class="barras" id="porCategoria"></ul></section>
+    <section class="c4"><div class="titulo"><h2>Produtos que mais vendem</h2></div><ul class="barras" id="porProduto" style="--rotulo:118px"></ul></section>
+    <section class="c4"><div class="titulo"><h2>Curva ABC</h2><span class="nota" id="resumoAbc"></span></div><div id="abc"></div></section>
+    <section class="c4"><div class="titulo"><h2>Estados</h2></div><ul class="barras" id="porEstado"></ul></section>
+  </div>
+  <details><summary>Ver os números por mês</summary><div class="rolar"><table id="tabela"></table></div></details>
+  <footer>Faturamento líquido de desconto, só de pedidos faturados. O segmento é o que o cliente tinha na data da venda.</footer>
+</main>
+<div id="dica" hidden></div>
+<script>
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const $ = id => document.getElementById(id);
+const numero = (v, casas = 0) => v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+const curto = v => v >= 1e6 ? numero(v / 1e6, 2) + " mi" : numero(v / 1e3) + " mil";
+const reais = v => "R$ " + curto(v);
+const estado = { ano: "2025", segmento: "Todos" };
+let dados;
+
+function criar(nome, atributos = {}, texto) {
+  const svg = ["svg", "path", "line", "text", "circle", "rect"].includes(nome);
+  const el = svg ? document.createElementNS("http://www.w3.org/2000/svg", nome) : document.createElement(nome);
+  for (const [k, v] of Object.entries(atributos)) el.setAttribute(k, v);
+  if (texto !== undefined) el.textContent = texto;
+  return el;
+}
+
+const soma = (linhas, valor) => linhas.reduce((t, l) => t + valor(l), 0);
+const liquido = l => l[4] - l[5];
+const filtrar = (linhas, ano, segmento = estado.segmento) =>
+  linhas.filter(l => l[0].startsWith(ano) && (segmento === "Todos" || l[1] === segmento));
+
+function agrupar(linhas, chave, valor) {
+  const grupos = new Map();
+  for (const l of linhas) grupos.set(chave(l), (grupos.get(chave(l)) || 0) + valor(l));
+  return [...grupos].sort((a, b) => b[1] - a[1]);
+}
+
+function dica(evento, titulo, linhas) {
+  const caixa = $("dica");
+  caixa.replaceChildren(criar("div", {}, titulo), ...linhas.map(([valor, rotulo]) => {
+    const linha = criar("div");
+    linha.append(criar("b", {}, valor), " " + rotulo);
+    return linha;
+  }));
+  caixa.hidden = false;
+  const { offsetWidth: l, offsetHeight: a } = caixa;
+  caixa.style.left = Math.max(8, Math.min(evento.clientX + 14, innerWidth - l - 8)) + "px";
+  caixa.style.top = Math.max(8, evento.clientY - a - 12) + "px";
+}
+const semDica = () => { $("dica").hidden = true; };
+
+function numeros() {
+  const calcular = ano => {
+    const p = filtrar(dados.produtos, ano), pedidos = soma(filtrar(dados.estados, ano), l => l[4]);
+    const total = soma(p, liquido);
+    return p.length ? { total, pedidos, ticket: total / pedidos, desconto: 100 * soma(p, l => l[5]) / soma(p, l => l[4]) } : null;
+  };
+  const atual = calcular(estado.ano), antes = calcular(String(estado.ano - 1));
+  const variacao = campo => {
+    if (!antes) return "primeiro ano da base";
+    const d = campo === "desconto" ? atual[campo] - antes[campo] : 100 * (atual[campo] / antes[campo] - 1);
+    if (Math.abs(d) < .05) return "estável sobre " + (estado.ano - 1);
+    return (d > 0 ? "▲ +" : "▼ ") + numero(d, campo === "desconto" ? 2 : 1) + (campo === "desconto" ? " p.p." : "%") + " sobre " + (estado.ano - 1);
+  };
+  $("numeros").replaceChildren(...[
+    ["Faturamento", reais(atual.total), "total"], ["Pedidos", numero(atual.pedidos), "pedidos"],
+    ["Ticket médio", "R$ " + numero(atual.ticket), "ticket"], ["Desconto médio", numero(atual.desconto, 2) + "%", "desconto"],
+  ].map(([nome, valor, campo]) => {
+    const bloco = criar("div");
+    bloco.append(criar("dt", {}, nome), criar("dd", { class: "valor" }, valor), criar("dd", { class: "nota" }, variacao(campo)));
+    return bloco;
+  }));
+}
+
+function porMes(ano) {
+  const meses = Array(12).fill(0);
+  for (const l of filtrar(dados.produtos, ano)) meses[l[0].slice(5) - 1] += liquido(l);
+  return meses;
+}
+
+function escala(maximo) {
+  const bruto = maximo / 4, base = 10 ** Math.floor(Math.log10(bruto));
+  return [1, 2, 2.5, 5, 10].map(m => m * base).find(p => p >= bruto);
+}
+
+function mensal() {
+  const largura = $("mensal").clientWidth, altura = 292, esq = 58, dir = 14, topo = 14, base = altura - 26;
+  const series = [String(estado.ano - 1), estado.ano].filter(a => filtrar(dados.produtos, a).length).map(a => [a, porMes(a)]);
+  const passo = escala(Math.max(...series.flatMap(s => s[1]))), teto = passo * Math.ceil(Math.max(...series.flatMap(s => s[1])) / passo);
+  const x = i => esq + 10 + i * (largura - esq - dir - 20) / 11, y = v => base - v / teto * (base - topo);
+  const svg = criar("svg", { height: altura, viewBox: `0 0 ${largura} ${altura}`, tabindex: 0, role: "img",
+    "aria-label": "Faturamento por mês. Use as setas para percorrer os meses; os valores também estão na tabela no fim da página." });
+  for (let v = 0; v <= teto + 1; v += passo) {
+    svg.append(criar("line", { x1: esq, x2: largura - dir, y1: y(v), y2: y(v), stroke: "#262a38" }),
+      criar("text", { x: esq - 8, y: y(v) + 4, "text-anchor": "end" }, v ? (teto >= 2e6 ? numero(v / 1e6, 1) + " mi" : numero(v / 1e3) + " mil") : "0"));
+  }
+  MESES.forEach((m, i) => { if (largura > 480 || i % 2 === 0) svg.append(criar("text", { x: x(i), y: altura - 6, "text-anchor": "middle" }, m)); });
+  const guia = criar("line", { y1: topo, y2: base, stroke: "#6a7188", visibility: "hidden" });
+  svg.append(guia);
+  const pontos = series.map(([ano, v]) => {
+    svg.append(criar("path", { d: "M" + v.map((n, i) => `${x(i)},${y(n)}`).join("L"), fill: "none", stroke: `var(--ano-${ano})`,
+      "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    const p = criar("circle", { r: 5, fill: `var(--ano-${ano})`, stroke: "#12141c", "stroke-width": 2, visibility: "hidden" });
+    svg.append(p);
+    return p;
+  });
+  let mes = -1;
+  const marcar = (i, evento) => {
+    mes = i;
+    guia.setAttribute("x1", x(i)); guia.setAttribute("x2", x(i)); guia.setAttribute("visibility", "visible");
+    pontos.forEach((p, s) => { p.setAttribute("cx", x(i)); p.setAttribute("cy", y(series[s][1][i])); p.setAttribute("visibility", "visible"); });
+    dica(evento, MESES[i], [...series].reverse().map(([ano, v]) => [reais(v[i]), "em " + ano]));
+  };
+  const limpar = () => { semDica(); [guia, ...pontos].forEach(e => e.setAttribute("visibility", "hidden")); };
+  svg.addEventListener("pointermove", e => {
+    const i = Math.round((e.clientX - svg.getBoundingClientRect().left - x(0)) / (x(1) - x(0)));
+    marcar(Math.max(0, Math.min(11, i)), e);
+  });
+  svg.addEventListener("pointerleave", limpar);
+  svg.addEventListener("blur", limpar);
+  svg.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const i = Math.max(0, Math.min(11, mes + (e.key === "ArrowRight" ? 1 : -1))), r = svg.getBoundingClientRect();
+    marcar(i, { clientX: r.left + x(i), clientY: r.top + 80 });
+  });
+  $("mensal").replaceChildren(svg);
+  $("legenda").replaceChildren(...series.map(([ano]) => criar("span", { class: "chave", style: `--cor:var(--ano-${ano})` }, ano)));
+}
+
+function barras(id, itens, total) {
+  const maior = itens[0]?.[1] || 1;
+  $(id).replaceChildren(...itens.map(([nome, valor]) => {
+    const li = criar("li"), trilho = criar("div"), rotulo = criar("span", {}, nome);
+    trilho.append(criar("i", { style: `width:${100 * valor / maior}%` }));
+    li.append(rotulo, trilho, criar("b", {}, curto(valor)));
+    li.addEventListener("pointermove", e => dica(e, nome, [[reais(valor), numero(100 * valor / total, 1) + "% do total"]]));
+    li.addEventListener("pointerleave", semDica);
+    return li;
+  }));
+}
+
+function curva(produtos, total) {
+  let acumulado = 0;
+  return produtos.map(([nome, valor]) => {
+    const classe = acumulado < .8 * total ? "A" : acumulado < .95 * total ? "B" : "C";
+    acumulado += valor;
+    return { nome, valor, classe, pct: 100 * acumulado / total };
+  });
+}
+
+function abc(itens) {
+  const largura = $("abc").clientWidth, altura = 268, esq = 40, topo = 14, base = altura - 26, n = itens.length;
+  const x = i => esq + i * (largura - esq - 6) / n, y = p => base - p / 100 * (base - topo);
+  const svg = criar("svg", { height: altura, viewBox: `0 0 ${largura} ${altura}`, role: "img", "aria-label": "Percentual acumulado do faturamento por produto" });
+  const cores = { A: "#8f7cf0", B: "#5f51ad", C: "#3b3568" };
+  for (const p of [0, 50, 80, 95])
+    svg.append(criar("line", { x1: esq, x2: largura - 6, y1: y(p), y2: y(p), stroke: "#262a38" }), criar("text", { x: esq - 7, y: y(p) + 4, "text-anchor": "end" }, p + "%"));
+  for (const classe of "ABC") {
+    const faixa = itens.filter(i => i.classe === classe).length, inicio = itens.findIndex(i => i.classe === classe);
+    if (faixa) svg.append(criar("text", { x: (x(inicio) + x(inicio + faixa)) / 2, y: altura - 6, "text-anchor": "middle", class: "forte" }, classe));
+  }
+  itens.forEach((item, i) => {
+    const l = Math.max(1, x(1) - x(0) - 2);
+    const barra = criar("rect", { x: x(i) + 1, y: y(item.pct), width: l, height: base - y(item.pct), rx: Math.min(2, l / 2), fill: cores[item.classe] });
+    const alvo = criar("rect", { x: x(i), y: topo, width: x(1) - x(0), height: base - topo, fill: "transparent" });
+    alvo.addEventListener("pointermove", e => { barra.setAttribute("fill", "#eef0f6"); dica(e, `${item.nome}, classe ${item.classe}`, [[numero(item.pct, 1) + "%", "acumulado"], [reais(item.valor), "vendidos"]]); });
+    alvo.addEventListener("pointerleave", () => { barra.setAttribute("fill", cores[item.classe]); semDica(); });
+    svg.append(barra, alvo);
+  });
+  $("abc").replaceChildren(svg);
+  $("resumoAbc").textContent = `${itens.filter(i => i.classe === "A").length} de ${n} produtos somam 80%`;
+}
+
+function tabela() {
+  const anos = [String(estado.ano - 1), estado.ano].filter(a => filtrar(dados.produtos, a).length), valores = anos.map(porMes);
+  const linha = (celulas, tipo) => { const tr = criar("tr"); tr.append(...celulas.map(c => criar(tipo, {}, c))); return tr; };
+  $("tabela").replaceChildren(linha(["Mês", ...anos.map(a => a + " (R$)")], "th"),
+    ...MESES.map((m, i) => linha([m, ...valores.map(v => numero(v[i], 2))], "td")),
+    linha(["Total", ...valores.map(v => numero(v.reduce((a, b) => a + b, 0), 2))], "td"));
+}
+
+function botoes(id, opcoes, campo) {
+  $(id).append(...opcoes.map(opcao => {
+    const b = criar("button", { type: "button", "aria-pressed": estado[campo] === opcao }, opcao);
+    b.addEventListener("click", () => {
+      estado[campo] = opcao;
+      for (const outro of $(id).querySelectorAll("button")) outro.setAttribute("aria-pressed", outro === b);
+      desenhar();
+    });
+    return b;
+  }));
+}
+
+function desenhar() {
+  semDica();
+  const linhas = filtrar(dados.produtos, estado.ano), total = soma(linhas, liquido);
+  const produtos = agrupar(linhas, l => l[2], liquido), itens = curva(produtos, total);
+  numeros(); mensal(); tabela(); abc(itens);
+  barras("porSegmento", agrupar(linhas, l => l[1], liquido), total);
+  barras("porCategoria", agrupar(linhas, l => l[3], liquido), total);
+  barras("porProduto", produtos.slice(0, 10), total);
+  barras("porEstado", agrupar(filtrar(dados.estados, estado.ano), l => l[2] === "--" ? "Não informado" : l[2], l => l[3]).slice(0, 10), total);
+}
+
+fetch("dados.json").then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(d => {
+  dados = d;
+  botoes("anos", [...new Set(d.produtos.map(l => l[0].slice(0, 4)))].sort(), "ano");
+  botoes("segmentos", ["Todos", ...[...new Set(d.produtos.map(l => l[1]))].filter(s => s !== "Não informado").sort()], "segmento");
+  desenhar();
+  let espera;
+  addEventListener("resize", () => { clearTimeout(espera); espera = setTimeout(desenhar, 120); });
+}).catch(() => {
+  $("numeros").replaceChildren(criar("div", {}, "Não foi possível carregar os dados. Recarregue a página ou rode python -m etl.exportar."));
+});
+</script>
+</body>
+</html>
