@@ -6,7 +6,9 @@ Data warehouse de vendas em SQL Server, com carga incremental em Python. Junta d
 
 Os dados são fictícios e gerados pelo próprio projeto.
 
-![Faturamento mensal de 2024 e 2025](docs/faturamento.png)
+**[Abrir o dashboard](https://thiagoothero.github.io/dw-vendas/)**
+
+[![Dashboard com faturamento, segmentos, produtos, curva ABC e estados](docs/dashboard.png)](https://thiagoothero.github.io/dw-vendas/)
 
 ## Como funciona
 
@@ -18,7 +20,7 @@ flowchart LR
     STG --> FATO[("FatoVenda")]
     DIM --> FATO
     FATO --> CONF{"confere com a origem?"}
-    CONF -->|sim| VW["views para dashboard"]
+    CONF -->|sim| VW["dashboard"]
     CONF -->|não| RB["desfaz a carga"]
 ```
 
@@ -51,6 +53,13 @@ carga ok: 220 clientes, 57 produtos, 4253 pedidos, 9224 itens
 carga ok: 8 clientes, 57 produtos, 1859 pedidos, 3989 itens
 ```
 
+Para atualizar o dashboard com os dados do banco e abrir em `localhost:8000`:
+
+```bash
+python -m etl.exportar
+python -m http.server -d docs
+```
+
 Os testes usam um banco separado (`dw_vendas_teste`), criado do zero a cada rodada:
 
 ```bash
@@ -72,7 +81,8 @@ Para usar outro servidor, defina `DW_SERVIDOR`, `DW_USUARIO` e `DW_SENHA`. Sem s
 ## Pastas
 
 ```
-etl/     leitura das fontes, carga, gerador de dados e gráfico
+etl/     leitura das fontes, carga, gerador de dados e exportação
+docs/    dashboard em HTML e JavaScript, publicado no GitHub Pages
 sql/     estrutura, procedures de dimensão e fato, views
 tests/   testes da leitura e da carga num SQL Server de verdade
 ```
